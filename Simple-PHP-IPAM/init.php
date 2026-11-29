@@ -104,7 +104,7 @@ function request_is_https(array $server, bool $trustProxyHeaders): bool
 }
 
 // Skip HTTPS redirect for CLI (migrate.php, tmp_cleanup.php).
-$isHttps = php_sapi_name() === 'cli' || request_is_https($_SERVER, (bool)$config['proxy_trust']);
+$isHttps = php_sapi_name() === 'cli' || request_is_https($_SERVER, (bool)ipam_config('proxy_trust'));
 if (!$isHttps) {
     $base = rtrim(to_str($config['base_url'] ?? ''), '/');
     $uri  = to_str($_SERVER['REQUEST_URI'] ?? '/');
