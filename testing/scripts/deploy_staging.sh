@@ -14,7 +14,7 @@ set -euo pipefail
 #   ./deploy_staging.sh --name=test1 --yes                    # Skip confirmation prompt
 #
 # Environment variables (with defaults):
-#   SSH_HOST   — SSH target           (default: root@192.168.80.15)
+#   SSH_HOST   — SSH target           (default: root@192.168.80.28)
 #   DOCROOT    — Remote document root (default: /opt/container_data/dev.seanmousseau.com/html/claude)
 #   CONTAINER  — Docker container     (default: dev_seanmousseau_com-apache-php-1)
 #   DRIVER     — DB driver            (default: sqlite)
@@ -31,7 +31,7 @@ APP_DIR="$REPO_DIR/Simple-PHP-IPAM"
 CONFIGS_DIR="$REPO_DIR/testing/samples/staging-configs"
 
 # Defaults
-SSH_HOST="${SSH_HOST:-root@192.168.80.15}"
+SSH_HOST="${SSH_HOST:-root@192.168.80.28}"
 DOCROOT="${DOCROOT:-/opt/container_data/dev.seanmousseau.com/html/claude}"
 CONTAINER="${CONTAINER:-dev_seanmousseau_com-apache-php-1}"
 DRIVER="${DRIVER:-sqlite}"
@@ -62,7 +62,7 @@ Options:
   --help          Show this help message
 
 Environment variables:
-  SSH_HOST    SSH target           (default: root@192.168.80.15)
+  SSH_HOST    SSH target           (default: root@192.168.80.28)
   DOCROOT     Remote document root (default: /opt/container_data/dev.seanmousseau.com/html/claude)
   CONTAINER   Docker container     (default: dev_seanmousseau_com-apache-php-1)
 
