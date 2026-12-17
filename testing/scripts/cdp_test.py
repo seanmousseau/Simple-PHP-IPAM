@@ -6,7 +6,7 @@ Covers: auth, CRUD (subnets/addresses), search, API, audit, access control, expo
 import asyncio, json, base64, urllib.request, urllib.parse, os, sys
 import websockets
 
-CHROME_HOST = "192.168.80.15"
+CHROME_HOST = "192.168.80.28"  # claude-chrome on komodo-dev (moved 2026-12-16)
 CHROME_PORT = 9224
 APP         = "https://dev-direct.seanmousseau.com:8343/claude/ipam"
 OUT         = "/tmp/ipam-screenshots"

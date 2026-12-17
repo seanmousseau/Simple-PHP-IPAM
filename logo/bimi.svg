@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" preserveAspectRatio="xMidYMid meet" version="1.2" baseProfile="tiny-ps" xml:space="preserve"><title>Simple PHP IPAM</title>
+  
+  <rect width="100" height="100" rx="18" fill="#0F172A"/>
+  
+  
+  <line x1="32" y1="50" x2="70" y2="26" stroke="#22C55E" stroke-width="6" stroke-linecap="round"/>
+  <line x1="32" y1="50" x2="70" y2="74" stroke="#22C55E" stroke-width="6" stroke-linecap="round"/>
+  <line x1="70" y1="26" x2="70" y2="74" stroke="#22C55E" stroke-width="6" stroke-linecap="round"/>
+  
+  <circle cx="32" cy="50" r="11" fill="#22C55E"/>
+  
+  <circle cx="70" cy="26" r="8" fill="#22C55E"/>
+  <circle cx="70" cy="74" r="8" fill="#22C55E"/>
+</svg>

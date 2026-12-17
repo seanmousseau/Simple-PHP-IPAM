@@ -17,7 +17,7 @@ set -euo pipefail
 #
 # For the dev server, source ~/.claude/dev-secrets.env first:
 #   source ~/.claude/dev-secrets.env
-#   SSH_HOST=root@192.168.80.15 \
+#   SSH_HOST=root@192.168.80.28 \
 #   SSH_DB_PATH=/opt/container_data/dev.seanmousseau.com/html/claude/ipam/data/ipam.sqlite \
 #   BASIC_AUTH="$IPAM_BASIC_USER:$IPAM_BASIC_PASS" AUTH_MODE=query \
 #   ./test_api.sh https://dev-direct.seanmousseau.com:8343/claude/ipam
@@ -66,7 +66,7 @@ IS_REMOTE=0
 [[ -n "$BASE_URL" ]] && IS_REMOTE=1
 
 # SSH access to remote server's SQLite (required for auto key creation in remote mode)
-SSH_HOST="${SSH_HOST:-}"       # e.g. root@192.168.80.15
+SSH_HOST="${SSH_HOST:-}"       # e.g. root@192.168.80.28
 SSH_DB_PATH="${SSH_DB_PATH:-}" # e.g. /opt/container_data/.../data/ipam.sqlite
 
 # Containerized harness access (#451). When DOCKER_CONTAINER is set, the script
