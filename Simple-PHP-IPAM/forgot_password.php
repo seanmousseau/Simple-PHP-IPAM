@@ -11,13 +11,13 @@ $sent  = false;
 $error = '';
 
 $rateLimited = false;
+$rlIp = client_ip();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // #882: per-IP throttle on the forgot-password endpoint, distinct from
     // the login throttle so they cannot starve each other. Cap is generous
     // (10 / hour) — the goal is to break enumeration loops, not to
     // inconvenience users who legitimately mistype their address.
-    $rlIp = client_ip();
     if (auth_rate_limited($db, 'forgot_password', $rlIp, 10, 3600)) {
         http_response_code(429);
         header('Retry-After: 600');
