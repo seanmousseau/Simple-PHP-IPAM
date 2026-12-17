@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 as of v1.15.0. Versions prior to 1.15.0 used two-part numbering.
 
+## [Unreleased]
+
+### Fixed
+
+- **Scheduled SFTP backups now work.** `cron.php` did not load the bundled `phpseclib` library, so every scheduled backup to an SFTP destination failed, and so did cron's connection re-test, while manual backups succeeded. The recorded error, "could not reach host", was misleading; SFTP setup errors now state the actual cause.
+
 ## [3.36.2] - 2026-12-17
 
 Patch release: dependency security updates and three small fixes. No schema migrations, no new config keys.
