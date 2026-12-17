@@ -38,4 +38,4 @@ Plan and execute release **v\<X.Y.Z\>** for Simple-PHP-IPAM.
 - **No PR creation or merge without my explicit per-action approval.** Not inferred, not assumed.
 - Close every milestone issue and clean up stale branches at the end.
 - Prefer commands that don't require approval prompts; batch related ones into single tool calls when possible.
-- Marketing website must be fully accurate before the GitHub release publishes. For every new `docs/<slug>.md`, link it from the relevant feature card on `front-page.php` (per `feedback_marketing_docs_links.md`) and run the **4-step cache purge sequence** (OPcache → cachedata wipe → `wp rewrite flush` → `wp litespeed-purge all`) — partial purges leave QUIC.cloud serving stale 404s.
+- Marketing website must be fully accurate before the GitHub release publishes. For every new `docs/<slug>.md`, link it from the relevant feature card on `front-page.php` (per `feedback_marketing_docs_links.md`) and run the **full cache purge sequence** from `marketing-site.md`, ending with **Empty Entire Cache** in the LiteSpeed Cache plugin — partial purges leave QUIC.cloud serving stale 404s.
