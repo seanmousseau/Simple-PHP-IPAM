@@ -33,7 +33,7 @@ curl -sk https://ipam.seanmousseau.com/version.php
 curl -sk https://demo.simplephpipam.com/version.php
 
 # Pull the relevant log lines from the failing host
-ssh root@192.168.80.23 "tail -200 /usr/local/lsws/logs/error.log | grep -i 'ipam\|fatal\|exception'"
+bao-ssh root@192.168.80.23 "tail -200 /usr/local/lsws/logs/error.log | grep -i 'ipam\|fatal\|exception'"
 ```
 
 Record what you saw, when, and on which version into a draft Memory MCP observation on the affected release entity (e.g. `project:simple-php-ipam:release:v3.19.0`). You'll fill it out fully in the post-mortem phase.

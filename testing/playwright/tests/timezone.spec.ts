@@ -26,7 +26,7 @@ import { login, appUrl, ADMIN_USER, ADMIN_PASS, newAuthContext, BASIC_AUTH_HEADE
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-const REMOTE       = 'root@192.168.80.15';
+const REMOTE       = 'root@192.168.80.28';  // dev site on komodo-dev since 2026-12-16
 const REMOTE_PATH  = '/opt/container_data/dev.seanmousseau.com/html/claude/ipam/set_config_tz.php';
 const TZ_HELPER    = 'set_config_tz.php';
 
@@ -53,7 +53,7 @@ echo json_encode(['timezone' => $tz]);
 
 function isDevServer(): boolean {
   const base = process.env.IPAM_BASE_URL ?? '';
-  return base.includes('192.168.80.15') || base.includes('dev-direct.seanmousseau.com');
+  return base.includes('192.168.80.28') || base.includes('dev-direct.seanmousseau.com');
 }
 
 // ── SSH helper (used only for setup/teardown) ──────────────────────────────────

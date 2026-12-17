@@ -39,7 +39,7 @@ Most expensive bugs in this project's history involve migrations. Read `docs/int
 |---|---|
 | Deploy via the **release tarball + `upgrade.sh`**, never raw `rsync` from the working tree. `rsync` honours `.gitignore`, so `vendor/` is silently skipped and any page using a Composer class breaks at runtime. | `feedback_deploy_tarball.md` |
 | If you must rsync ad-hoc to a testing instance, sync `vendor/` separately. Composer is not installed on the dev server. | `feedback_vendor_deploy.md` |
-| After any rsync to `192.168.80.15`, `chown -R www-data:www-data` the deployed path or Apache cannot write SQLite (`attempt to write a readonly database`). | `feedback_dev_deploy_perms.md` |
+| After any rsync to `192.168.80.28`, `chown -R www-data:www-data` the deployed path or Apache cannot write SQLite (`attempt to write a readonly database`). | `feedback_dev_deploy_perms.md` |
 | Release bundles live under `releases/ipam-X.Y.Z/`, not at the repo root. `make_releases.sh` writes to CWD — run from repo root then `mv ipam-X.Y.Z releases/`. | `feedback_release_bundle_location.md` |
 | README "What's new" carries **only the most recent release** — replace in-place; do not append. Full history lives in `CHANGELOG.md`. | `feedback_readme_whats_new.md` |
 | When a release ships new `docs/*.md`, link them from the relevant feature card on `website/front-page.php` and verify the URLs resolve before purging cache. Cache purge is **QUIC.cloud via the LSCache WP plugin** (not Cloudflare) for `simplephpipam.com`; Cloudflare is for `demo.simplephpipam.com` only. | `feedback_marketing_docs_links.md`; `docs/internal/marketing-site.md` |

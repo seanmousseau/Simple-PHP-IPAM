@@ -9,6 +9,7 @@
 - [What the backup looks like](#what-the-backup-looks-like)
 - [CLI utilities](#cli-utilities)
 - [Version-specific upgrade notes](#version-specific-upgrade-notes)
+  - [v3.36.2](#v3362) — dependency security updates (phpseclib, PHPMailer), accurate 2FA column on the Users page (no breaking changes)
   - [v3.35.0](#v3350) — refactor wave 4 (lib polish + admin refactor), TOTP backup-code O(1) lookup, `@`-suppression CI linter, `init.php` decomposition, scan consolidation (no breaking changes)
   - [v3.33.0](#v3330) — refactor wave 2 (`api.php` / `import_csv` / `migrations`), ADR-003 `global $config` sweep complete; API list-response flat shape soft-deprecated (no breaking changes)
   - [v3.32.0](#v3320) — code-quality, hardening, and dependency-maintenance release; PHPMailer 7.x, server-side site-hierarchy enforcement (no breaking changes)
@@ -120,6 +121,12 @@ The backup is left in place after a successful upgrade. You can remove it manual
 ---
 
 ## Version-specific upgrade notes
+
+### v3.36.2
+
+- **No breaking changes. No schema migrations. No new config keys.** Upgrade with `upgrade.sh` as normal.
+- **Security updates to bundled libraries.** phpseclib is now 3.0.59 (used for SFTP backup destinations) and PHPMailer 7.5.0 (used for SMTP mail). Both ship in the release tarball, so upgrading is all that is needed.
+- **Users page wording.** "Reset 2FA" is now "Reset TOTP"; the action itself is unchanged. The 2FA column now also lists Email OTP and passkeys.
 
 ### v3.36.0
 
@@ -586,7 +593,7 @@ See [docs/backups.md](backups.md) for the full backup, restore, and disaster-rec
 
 **Action required to enable 2FA:** Set `app_secret` in `config.php` before users attempt enrollment. Users who try to enroll without this key set will see an error. Existing installs with `app_secret` left empty have 2FA disabled; all other functionality is unaffected.
 
-> **Warning — `app_secret` is a wrapping key.** `app_secret` encrypts every user's stored TOTP secret. If you change its value after users have enrolled, their stored secrets become undecryptable and those users will be unable to pass the 2FA challenge. They will be locked out of 2FA until an admin resets their TOTP (`users.php` → Reset 2FA) and they re-enroll. **Never rotate `app_secret` on a live instance without first resetting all enrolled users' TOTP.** If you need to rotate the key, the safe procedure is: (1) admin-reset every enrolled user's TOTP, (2) update `app_secret`, (3) have all users re-enroll.
+> **Warning — `app_secret` is a wrapping key.** `app_secret` encrypts every user's stored TOTP secret. If you change its value after users have enrolled, their stored secrets become undecryptable and those users will be unable to pass the 2FA challenge. They will be locked out of 2FA until an admin resets their TOTP (`users.php` → Reset TOTP) and they re-enroll. **Never rotate `app_secret` on a live instance without first resetting all enrolled users' TOTP.** If you need to rotate the key, the safe procedure is: (1) admin-reset every enrolled user's TOTP, (2) update `app_secret`, (3) have all users re-enroll.
 
 See the [Security guide](security.md#two-factor-authentication-totp) for full enrollment and admin-reset instructions.
 

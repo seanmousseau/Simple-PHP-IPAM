@@ -56,7 +56,7 @@ If the fix is large, multi-week, or has dependencies on other in-flight work, do
 7. **Merge** with explicit user approval. Tag, push tag, create the GitHub release, and deploy following Phase 4 of the regular release workflow:
    - Demo site (`demo.simplephpipam.com`)
    - Prod (`ipam.seanmousseau.com`)
-   - 4 testing instances on `192.168.80.15`
+   - 4 testing instances on `192.168.80.28`
    - Marketing site update if the release is visible (`docs/internal/marketing-site.md`)
    - Close milestone issues + Memory MCP "RELEASED" observation
 

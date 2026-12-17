@@ -323,12 +323,13 @@ test.describe('TOTP 2FA', () => {
         }
         expect(targetRow).not.toBeNull();
 
-        // Open the <details> actions menu and click "Reset 2FA"
+        // Open the <details> actions menu and click "Reset TOTP"
         const details = targetRow!.locator('details');
         await details.click();
 
         // The reset form has action=reset_totp; click its submit button
-        const resetForm = targetRow!.locator('form').filter({ hasText: 'Reset 2FA' });
+        const resetForm = targetRow!.locator('form').filter({ hasText: 'Reset TOTP' });
+        await expect(resetForm).toHaveAttribute('data-confirm', `Reset TOTP for ${TFA_USER}?`);
         // Accept any confirm() dialog that may appear
         page.once('dialog', d => d.accept());
         await Promise.all([

@@ -12,6 +12,11 @@ updates:
       - dependency-name: "phpstan/phpstan"
       - dependency-name: "squizlabs/php_codesniffer"
       - dependency-name: "phpunit/phpunit"
+      # Runtime deps ship in the release tarball's vendor/.
+      - dependency-name: "lbuchs/webauthn"
+      - dependency-name: "phpmailer/phpmailer"
+      - dependency-name: "phpseclib/phpseclib"
+      - dependency-name: "robthree/twofactorauth"
 
   - package-ecosystem: "github-actions"
     directory: "/"

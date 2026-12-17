@@ -58,8 +58,8 @@ The API and Playwright suites run against the live `/claude/ipam/` deploy, not y
 ```bash
 rsync -az --delete \
   --exclude='data/' --exclude='config.php' --exclude='.htaccess' \
-  Simple-PHP-IPAM/ root@192.168.80.15:/opt/container_data/dev.seanmousseau.com/html/claude/ipam/
-ssh root@192.168.80.15 \
+  Simple-PHP-IPAM/ root@192.168.80.28:/opt/container_data/dev.seanmousseau.com/html/claude/ipam/
+bao-ssh root@192.168.80.28 \
   "chown -R www-data:www-data /opt/container_data/dev.seanmousseau.com/html/claude/ipam/ && \
    docker exec dev_seanmousseau_com-apache-php-1 php /var/www/html/claude/ipam/migrate.php"
 ```
@@ -71,9 +71,9 @@ Always `chown -R www-data` after rsync — Apache cannot write the SQLite WAL ot
 The suites are sensitive to leftover state from prior runs. Run this before every test invocation:
 
 ```bash
-ssh root@192.168.80.15 \
+bao-ssh root@192.168.80.28 \
   'docker exec dev_seanmousseau_com-apache-php-1 bash -c "pkill -f cron.php; pkill -f ping; true"'
-ssh root@192.168.80.15 \
+bao-ssh root@192.168.80.28 \
   "docker exec dev_seanmousseau_com-apache-php-1 sqlite3 /var/www/html/claude/ipam/data/ipam.sqlite \
    'DELETE FROM login_attempts;'"
 ```
@@ -117,9 +117,9 @@ $db->prepare("UPDATE users SET password_hash=:h, is_active=1 WHERE username='adm
 $db->exec("DELETE FROM login_attempts");
 echo password_verify($p, $h) ? "ok\n" : "FAIL\n";
 PHP
-scp /tmp/setpw.php root@192.168.80.15:/tmp/setpw.php
+bao-ssh root@192.168.80.28 'cat > /tmp/setpw.php' < /tmp/setpw.php
 bash -c 'set -a; source ~/.claude/dev-secrets.env; set +a; \
-  ssh root@192.168.80.15 "docker cp /tmp/setpw.php dev_seanmousseau_com-apache-php-1:/tmp/setpw.php && \
+  bao-ssh root@192.168.80.28 "docker cp /tmp/setpw.php dev_seanmousseau_com-apache-php-1:/tmp/setpw.php && \
     docker exec -e NEW_PASS='\''$IPAM_ADMIN_PASS'\'' dev_seanmousseau_com-apache-php-1 php /tmp/setpw.php"'
 ```
 
@@ -140,7 +140,7 @@ No SSH, no shared state, no `BASIC_AUTH`. The same flow runs in CI's `api-tests`
 ```bash
 bash -c 'set -a; source ~/.claude/dev-secrets.env; set +a; \
   BASIC_AUTH="$IPAM_BASIC_USER:$IPAM_BASIC_PASS" \
-  SSH_HOST=root@192.168.80.15 \
+  SSH_HOST=root@192.168.80.28 \
   SSH_DB_PATH=/opt/container_data/dev.seanmousseau.com/html/claude/ipam/data/ipam.sqlite \
   bash testing/scripts/test_api.sh https://dev-direct.seanmousseau.com:8343/claude/ipam'
 ```
@@ -240,23 +240,23 @@ SFTP coverage is intentionally out of scope (deferred to v3.23.0 #833 — requir
 
 The image (`testing/playwright/Dockerfile.apache`) bundles `default-mysql-client` and `postgresql-client` so the native dump path can run inside the test container — without these, `mysqldump` / `pg_dump` invocations fail and the upload short-circuits.
 
-#### MinIO image tag pinning + retry (#1049, v3.21.0)
+#### MinIO image pinning + retry (#1049, v3.21.0)
 
-`bootstrap-app.sh` pins both `minio/minio` and `minio/mc` to specific dated release tags rather than `:latest`. Surrounding each `docker run` is a 3-attempt retry loop with 1s / 5s / 15s exponential backoff that first tries `docker image inspect` (cache hit) and only falls back to `docker pull` when the image is genuinely missing. This was added after PR #1048 (v3.20.0) red-failed on a transient Docker Hub network timeout pulling `minio/minio:latest` (run 25186888919) — the MinIO sidecar is now on the critical path for every Playwright run on every driver, so a single transient pull failure was breaking the gate.
+`bootstrap-app.sh` pins the MinIO server and client images by digest rather than using `:latest`. Pulls go through a 3-attempt retry loop with 1s / 5s / 15s backoff that first tries `docker image inspect` (cache hit) and only falls back to `docker pull` when the image is missing. This was added after PR #1048 (v3.20.0) red-failed on a transient Docker Hub timeout: MinIO is on the critical path for every Playwright run on every driver.
 
-The tags currently pinned in `bootstrap-app.sh`:
+Since 2026-12 the images come from Chainguard, because the upstream `minio/minio` and `minio/mc` repositories on Docker Hub now refuse pulls.
 
-| Image | Tag |
-|---|---|
-| `minio/minio` | `RELEASE.2025-09-07T16-13-09Z` |
-| `minio/mc`    | `RELEASE.2025-08-13T08-35-41Z` |
+| Image | Source tag | Pinned digest |
+|---|---|---|
+| `cgr.dev/chainguard/minio` | `latest` | `sha256:3614fc2e165a6ac257b6481a0ce244522e3caeff331dae97ce80620cf1720486` |
+| `cgr.dev/chainguard/minio-client` | `latest-dev` (needs `/bin/sh`) | `sha256:b868f144fb0ee1b17fd100e3d61012089d07b167dc98970a2f578994db67a5bc` |
 
-**Tag-bump cadence:** roughly every 6 months, or whenever a MinIO security advisory or feature we depend on lands. Process:
+**Bump cadence:** roughly every 6 months, when a MinIO advisory or feature we depend on lands, or if a pinned digest stops being pullable. Process:
 
-1. Pick a recent stable release from <https://hub.docker.com/r/minio/minio/tags?name=RELEASE> (avoid `-cpuv1` variants — they're for older CPUs).
-2. Pick a matching `minio/mc` tag from <https://hub.docker.com/r/minio/mc/tags?name=RELEASE> dated within ±2 weeks of the server tag — server/client compatibility is best when versions are close.
+1. `docker pull` both source tags on the same day so server and client versions stay close.
+2. Read the digests with `docker image inspect <image> --format '{{.RepoDigests}}'`.
 3. Update both `minio_image` and `minio_mc_image` defaults at the top of `testing/playwright/bootstrap-app.sh`.
-4. Run a full local 3-driver gate (sqlite/mysql/pgsql) to confirm the new tag's `/minio/health/live` endpoint and bucket-create flow still work as expected. (MinIO occasionally tightens defaults between releases — admin port relocation, default IAM policy changes, etc.)
+4. Run a full local 3-driver gate (sqlite/mysql/pgsql) to confirm the `/minio/health/live` endpoint and bucket-create flow still work.
 5. Update this table.
 
 `IPAM_TEST_MINIO_IMAGE` and `IPAM_TEST_MINIO_MC_IMAGE` env vars exist for one-off override (e.g., bisecting a regression against an older tag) without editing the script.

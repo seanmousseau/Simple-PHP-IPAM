@@ -12,15 +12,14 @@ No npm, no build step — just PHP and a web server. Runtime Composer dependenci
 
 ---
 
-## What's new in v3.36.0
+## What's new in v3.36.2
 
-UX foundation — design system. The token vocabulary and accessibility primitives every subsequent UX release will consume. No schema migrations, no new config keys, no new operator-facing pages, no operator action required.
+Patch release: dependency security updates and small fixes. No schema migrations, no new config keys, no configuration changes required.
 
-- **Design tokens unified.** Open Props is now the underlying CSS token base (per ADR-007). The accidental 14-step `font-size` ramp in production CSS collapses to a documented 6-step scale (12 / 14 / 16 / 20 / 24 / 32 px). New `--text-xs/sm/base/lg/xl/2xl`, `--icon-sm/md`, and `--space-section` tokens cover most of the new design vocabulary; legacy token names are kept as deprecation aliases so existing CSS keeps working.
-- **Dark-mode tokens consolidated via CSS `light-dark()`.** Three duplicated 22-line token blocks become one. Browser support floor: Chrome 123+ / Safari 17.5 / Firefox 120 (all GA since mid-2024).
-- **Accessibility — WCAG 1.4.1.** New `.sr-only` utility. Dashboard utilization bars now expose `role="meter"` with `aria-label` + `aria-valuenow/min/max` and a screen-reader-only severity label when above the warn/crit threshold. `health_dot()` announces level in plain text alongside the colored dot. Mobile body font-size bumped to 16px to stop iOS Safari auto-zooming on form-input focus.
-- **Dashboard visual-regression coverage is actually working.** The `vr-dashboard-*` Playwright projects added in v3.35.0 had been silently no-op because the audit-log "Recent Activity" widget accumulates rows across the suite. The widget is now masked; coverage is live across 4 viewports × 2 themes.
-- **Internal: `testing/playwright/update-vr-baselines.sh`** — one-command regeneration of `*-darwin.png` (host) and `*-linux.png` (inside the Playwright noble container). Documents the recurring SDK/image version-mismatch and sub-pixel font-drift footguns.
+- **Security updates to bundled libraries.** phpseclib 3.0.59 (SFTP backups) and PHPMailer 7.5.0 (email) clear the published advisories against the versions shipped in v3.36.1. Upgrading is recommended.
+- **2FA column on the Users page is accurate.** It now shows Email OTP and passkeys as well as TOTP.
+- **"Reset 2FA" is now "Reset TOTP",** matching what the action does.
+- **Quieter logs.** Installs without the deprecated `proxy_trust` key no longer log a PHP warning on every request.
 
 [Full changelog →](CHANGELOG.md)
 

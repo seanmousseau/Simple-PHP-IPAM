@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 as of v1.15.0. Versions prior to 1.15.0 used two-part numbering.
 
+## [3.36.2] - 2026-12-17
+
+Patch release: dependency security updates and three small fixes. No schema migrations, no new config keys.
+
+### Security
+
+- **Composer dependencies refreshed to clear 15 published advisories.** `phpseclib/phpseclib` 3.0.52 → 3.0.59 (SFTP backup transport; includes CVE-2026-55599 and CVE-2026-84308), `phpmailer/phpmailer` 7.1.1 → 7.5.0 (SMTP mail), and the dev-only `squizlabs/php_codesniffer` 4.0.1 → 4.0.4 (CVE-2026-67434). The two runtime libraries ship in the release tarball, so existing installs pick up the fixes by upgrading.
+
+### Fixed
+
+- **No more PHP warning on every request when `config.php` has no `proxy_trust` key (#1362).** `init.php` read the deprecated key directly, so installs that never set it logged `Undefined array key "proxy_trust"` on each request (since v1.19.0). It now reads through `ipam_config()`, which supplies the default. HTTPS detection is unchanged.
+- **Users page: the 2FA column now reflects Email OTP and passkeys as well as TOTP (#1083).** Users enrolled only in Email OTP or a passkey were shown as having no 2FA. The column now names each enrolled method.
+- **Demo seed: address expiry dates are now relative to seeding time.** The fixed dates had started to fall inside the dashboard's 30-day "Expiring Addresses" window. Demo data only.
+
+### Changed
+
+- **Users page: "Reset 2FA" is now "Reset TOTP" (#1084),** which is what the action does. Email OTP and passkeys are not affected by it.
+- **Dependabot now proposes routine updates for the four runtime Composer packages.** Previously `.github/dependabot.yml` allowed only the dev tools.
+
+### Internal
+
+- **Playwright CI repaired.** Runners are pinned to `ubuntu-24.04`, and the MinIO test images now come from Chainguard, pinned by digest, because the Docker Hub images can no longer be pulled.
+
+[3.36.2]: https://github.com/seanmousseau/Simple-PHP-IPAM/compare/v3.36.1...v3.36.2
+
 ## [3.36.1] - 2026-05-31
 
 Hotfix: app_secret resilience + release-tarball confidentiality. Triggered by a v3.36.0 demo regression where the release bundle shipped its own `config.php` and clobbered the existing one on deploy, rotating `app_secret` and rendering every page as `Configuration error: Failed to decrypt settings secret 'login_protection.secret_key'`. Three independent defects fixed: the release builder shipping a working `config.php` at all, `ipam_setting()` failing loud at the boot path on any undecryptable managed envelope, and no in-product recovery for a lost `app_secret`.
