@@ -105,7 +105,7 @@ If CodeRabbit or a human reviewer asks for a change on the open PR:
 2. **Rebuild the bundle so it reflects the fix — but only if the fix touched files inside `Simple-PHP-IPAM/`.** The bundle is built from the `Simple-PHP-IPAM/` subtree only; top-level files (`.coderabbit.yaml`, `.github/`, `composer.json`, `docs/`, `releases/`, `tests/`, `website/`) are NOT in the tarball and changes to them do NOT require a rebuild. If the only files changed since the last bundle commit are outside `Simple-PHP-IPAM/`, the existing tarball still matches the deployed code state — skip the rebuild. Verify with:
 
    ```bash
-   git diff --stat releases/ipam-X.Y.Z/SHA256SUMS..HEAD -- Simple-PHP-IPAM/
+   git diff --stat "$(git log -1 --format=%H -- releases/ipam-X.Y.Z/SHA256SUMS)"..HEAD -- Simple-PHP-IPAM/
    ```
 
    If the diff is empty, no rebuild is needed and the tarball stays valid through merge. Otherwise rebuild is non-negotiable: the merged `releases/ipam-X.Y.Z/ipam-X.Y.Z.tar.gz` must match the final code state. Delete the old artifact, rerun the cleanup + build, commit as a new `chore(release): rebuild vX.Y.Z bundle after review fixes` commit (or amend, if the review round happens on a single unreviewed change):

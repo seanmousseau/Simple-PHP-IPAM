@@ -367,7 +367,7 @@ function demo_seed_data(PDO $db): void
          '-28 days'],
         [$histIds['10.10.2.10'] ?? 0, 4, '10.10.2.10', 'update', 'demo', '192.168.1.100',
          '{"hostname":"","owner":"WebTeam","status":"used","note":"","mac":""}',
-         '{"hostname":"web-lon-01","owner":"WebTeam","status":"used","note":"Web frontend 1","mac":"de:ad:be:ef:00:01","expires_at":"2027-06-30"}',
+         '{"hostname":"web-lon-01","owner":"WebTeam","status":"used","note":"Web frontend 1","mac":"de:ad:be:ef:00:01","expires_at":"' . $exp1y . '"}',
          '-25 days'],
         // web-lon-03
         [$histIds['10.10.2.12'] ?? 0, 4, '10.10.2.12', 'create', 'demo', '192.168.1.100', null,

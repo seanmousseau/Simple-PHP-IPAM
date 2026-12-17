@@ -29,6 +29,7 @@ final class DemoSeedExtractionParityTest extends TestCase
     {
         $src = (string) file_get_contents(__DIR__ . '/../../Simple-PHP-IPAM/lib/demo_seed.php');
         self::assertDoesNotMatchRegularExpression("/'20\\d\\d-\\d\\d-\\d\\d',\\s+(?:null|\\d+)\\],/", $src);
+        self::assertDoesNotMatchRegularExpression('/"expires_at":"20\d\d-/', $src, 'address history must match the seeded address');
         self::assertStringContainsString('$exp6m, null],', $src);
     }
 }
