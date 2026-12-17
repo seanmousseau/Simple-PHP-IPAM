@@ -38,7 +38,7 @@ echo get_post_meta(\$pid, \$key, true)[\"softwareVersion\"];
 "'
 ```
 
-Then re-purge the LSCache/QUIC.cloud edge (`wp cache flush && wp litespeed-purge all && rm -rf /usr/local/lsws/vhosts/simplephpipam.com/cachedata/*`) — schema markup is embedded in the page HTML so it gets cached alongside everything else.
+Then repeat the [cache purge](#cache-purge), including **Empty Entire Cache** — schema markup is embedded in the page HTML so it gets cached alongside everything else.
 
 Verify:
 
@@ -119,9 +119,24 @@ bao-ssh root@192.168.80.23 "
   #    caches the SSR sipam_doc_<slug> transients independently of wp_options;
   #    \`wp transient delete\` alone does NOT clear them).
   wp --allow-root cache flush
-  # 5. Purge LSCache + QUIC.cloud edge in one shot (QUIC.cloud caches pre-creation 404s)
+  # 5. Purge LSCache on the server (does not reliably clear the QUIC.cloud edge, see step 6)
   wp --allow-root litespeed-purge all
 "
+```
+
+**6. Clear the QUIC.cloud edge.** In WordPress admin, use the LiteSpeed Cache plugin's **Empty Entire Cache** (not **Purge All**).
+
+On this single-site install, **Purge All** and `wp litespeed-purge all` ask for only the entries carrying the site's cache tag. **Empty Entire Cache** asks for everything (`*`). After the v3.36.3 deploy, the edge kept serving the v3.36.2 homepage, and v3.36.1 from one address, through several `litespeed-purge all` runs. It cleared after Empty Entire Cache. There is no tested command-line equivalent.
+
+**7. Check the public homepage** on more than one edge address, because each keeps its own copy. Every line should show the new version:
+
+```bash
+for ip in $(for r in 1.1.1.1 8.8.8.8; do dig +short @$r simplephpipam.com A; done | sort -u); do
+  printf '%s ' "$ip"
+  # The site firewall blocks user agents containing "curl"
+  curl -sSL -A "SimplePHPIPAM-CacheBust/1.0" --resolve "simplephpipam.com:443:$ip" https://simplephpipam.com/ \
+    | grep -oE '"softwareVersion":"[^"]+"'
+done
 ```
 
 ## Verify
@@ -160,7 +175,7 @@ curl -k -s "https://simplephpipam.com${jsurl}" | grep -oE "raw\.githubuserconten
 
 - **Jekyll frontmatter leaks visible.** Never include `---\ntitle: …\n---` in new docs. The SSR renderer and the JS fallback both leave it as visible text at the top of the page.
 - **OPcache + cachedata + LSCache object-cache + rewrite rules + QUIC.cloud edge** are FIVE distinct cache layers. `wp litespeed-purge all` alone is not enough after a renderer change; you also need OPcache reset, cachedata wipe, **`wp cache flush` for the SSR transient via the LSCache object-cache dropin**, and rewrite-flush (only when creating new pages). Discovered the hard way during the SSR rollout — staging served stale SSR HTML for hours after a docs-ssr.php edit because the LSCache object-cache held the old transient.
-- **QUIC.cloud caches 404s.** A page that returned 404 before creation will continue to 404 at the edge until `wp litespeed-purge all` runs (which also flushes the QUIC.cloud edge).
+- **QUIC.cloud caches 404s.** A page that returned 404 before creation can continue to 404 at the edge until **Empty Entire Cache** is run in the LiteSpeed Cache plugin (see [Cache purge](#cache-purge)).
 - **`rsync` working-tree includes `vendor/`** (per ADR the theme's vendor/ is committed, not gitignored). Make sure deploy rsyncs include `--include='vendor/' --include='vendor/**'`.
 - **`page-docs.php` doc cards** are separate from `page.php` `$docs` sidebar array and `header.php` dropdown. All three must be updated when adding a new doc.
 - **SSR renderer can be disabled** via `define('SIPAM_DOCS_SSR_ENABLED', false);` in `wp-config.php`. Use as kill switch if a doc edit ever produces broken output that can't be diagnosed quickly — `page.php` falls back to the legacy JS-loader path and the site stays up.

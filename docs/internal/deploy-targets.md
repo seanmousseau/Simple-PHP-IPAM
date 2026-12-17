@@ -133,7 +133,7 @@ See **`marketing-site.md`** — that doc is the source of truth. Summary only:
 2. Add or refresh feature cards if the release introduces user-visible features.
 3. Link any new `docs/<slug>.md` from the relevant feature card (the `feedback_marketing_docs_links.md` rule).
 4. Deploy via `git push` on `simple-php-ipam-website`, then sync to `192.168.80.23` and restore the `site-simplephpipam` owner and modes.
-5. **Cache purge sequence is four steps, not one** — OPcache reset → wipe `cachedata/` → `wp rewrite flush` → `wp litespeed-purge all`. QUIC.cloud edge caches even 404s, so partial purges leave stale state.
+5. **Cache purge is a sequence, not one command** — follow "Cache purge" in `marketing-site.md`, ending with **Empty Entire Cache** in the LiteSpeed Cache plugin. `wp litespeed-purge all` alone can leave the edge stale. QUIC.cloud edge caches even 404s, so partial purges leave stale state.
 
 ---
 
@@ -268,7 +268,7 @@ Each tick produces ~4 instance blocks; on a healthy install you should see no `c
 | Forgot the chown after rsync to `192.168.80.28` | `attempt to write a readonly database` from SQLite | `chown -R www-data:www-data` after every transfer |
 | `upgrade.sh` run on host (not container) for testing instances | `SQLSTATE[HY000] [2002] php_network_getaddresses: getaddrinfo for mariadb failed` | Run inside container — Docker-internal hostnames don't resolve from host |
 | Demo + prod deployed in parallel without checking demo first | Prod inherits a broken migration | Always demo → testing → prod, in that order |
-| Marketing site updated without `wp rewrite flush` | `/docs/<new-slug>/` returns 404 even after `litespeed-purge all` | Run the full 4-step purge from `marketing-site.md` |
+| Marketing site updated without `wp rewrite flush` | `/docs/<new-slug>/` returns 404 even after `litespeed-purge all` | Run the full cache purge from `marketing-site.md` |
 | `vendor/` ad-hoc rsync | Composer class not found, but only on some pages | Use the tarball; if you must rsync, sync `vendor/` separately and chown |
 | `releases/ipam-X.Y.Z/` not committed before deploy | Hard to roll back; SHA mismatch on subsequent fetches | Commit the bundle in the same PR as the version bump |
 
