@@ -506,12 +506,12 @@ page_header('Users');
 
             <?php if (to_int($u['totp_enabled'] ?? 0) === 1 && to_int($u['id']) !== $selfId): ?>
             <form method="post" action="users.php" class="row gap-6"
-                  data-confirm="Reset 2FA for <?= e(to_str($u['username'])) ?>?">
+                  data-confirm="Reset TOTP for <?= e(to_str($u['username'])) ?>?">
               <input type="hidden" name="csrf"   value="<?= e(csrf_token()) ?>">
               <input type="hidden" name="action" value="reset_totp">
               <input type="hidden" name="id"     value="<?= to_int($u['id']) ?>">
               <button type="submit" class="action-pill">
-                Reset 2FA
+                Reset TOTP
               </button>
             </form>
             <?php endif; ?>
