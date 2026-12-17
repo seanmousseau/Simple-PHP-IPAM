@@ -415,7 +415,11 @@ page_header('Users');
           <span class="muted">—</span>
         <?php endif; ?>
       </td>
-      <td><?= to_int($u['totp_enabled'] ?? 0) === 1 ? '<span class="badge badge--success">On</span>' : '<span class="muted">—</span>' ?></td>
+      <td><?= render_mfa_status( // nosemgrep: php.lang.security.taint-unsafe-echo-tag.taint-unsafe-echo-tag -- helper escapes its output
+          to_int($u['totp_enabled'] ?? 0) === 1,
+          to_int($u['email_otp_enabled'] ?? 0) === 1,
+          $pkCounts[to_int($u['id'])] ?? 0
+      ) ?></td>
       <td><?php $pkN = $pkCounts[to_int($u['id'])] ?? 0; echo $pkN > 0 ? '<span class="badge badge--success">' . $pkN . '</span>' : '<span class="muted">—</span>'; ?></td>
       <td>
         <?php if ($u['oidc_sub'] !== null): ?>
