@@ -32,7 +32,7 @@ concurrency:
 jobs:
   containerized-playwright:
     name: Playwright (${{ matrix.driver }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright 1.60 does not support ubuntu-26.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -134,7 +134,7 @@ jobs:
 
   htaccess-subset:
     name: .htaccess coverage (${{ matrix.webserver }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright 1.60 does not support ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -256,7 +256,7 @@ jobs:
 
   alerts-smtp:
     name: Alerts SMTP (MailHog)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright 1.60 does not support ubuntu-26.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -345,7 +345,7 @@ jobs:
 
   api-tests:
     name: API regression (test_api.sh)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: Playwright 1.60 does not support ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
