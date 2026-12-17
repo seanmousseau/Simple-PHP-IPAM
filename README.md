@@ -12,14 +12,14 @@ No npm, no build step — just PHP and a web server. Runtime Composer dependenci
 
 ---
 
-## What's new in v3.36.2
+## What's new in v3.36.3
 
-Patch release: dependency security updates and small fixes. No schema migrations, no new config keys, no configuration changes required.
+Patch release: a fix for scheduled SFTP backups. No schema migrations, no new config keys, no configuration changes required.
 
-- **Security updates to bundled libraries.** phpseclib 3.0.59 (SFTP backups) and PHPMailer 7.5.0 (email) clear the published advisories against the versions shipped in v3.36.1. Upgrading is recommended.
-- **2FA column on the Users page is accurate.** It now shows Email OTP and passkeys as well as TOTP.
-- **"Reset 2FA" is now "Reset TOTP",** matching what the action does.
-- **Quieter logs.** Installs without the deprecated `proxy_trust` key no longer log a PHP warning on every request.
+- **Scheduled SFTP backups now work.** Backups to an SFTP destination succeeded when run by hand but always failed on a schedule. Upgrade if you schedule backups to SFTP.
+- **Clearer SFTP errors.** A setup problem on the server is no longer reported as "could not reach host".
+
+If you are coming from v3.36.1 or earlier, you also get the security updates to bundled libraries from v3.36.2.
 
 [Full changelog →](CHANGELOG.md)
 
