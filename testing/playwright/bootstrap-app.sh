@@ -66,14 +66,18 @@ minio_mc_name="${IPAM_TEST_MINIO_MC_NAME:-ipam-pw-minio-mc}"
 minio_root_user="${IPAM_TEST_MINIO_USER:-testkey}"
 minio_root_pass="${IPAM_TEST_MINIO_PASS:-testsecret123}"
 minio_bucket="${IPAM_TEST_MINIO_BUCKET:-ipam-backups}"
-# Pinned MinIO image tags (#1049). The :latest tag is not safe on the
+# Chainguard's MinIO builds, pinned by digest: the upstream minio/minio and
+# minio/mc images can no longer be pulled from Docker Hub (denied as of
+# 2026-12). The client is the latest-dev variant because the bucket step
+# below needs /bin/sh.
+# Pinned MinIO images (#1049). The :latest tag is not safe on the
 # critical path: the SQLite job in PR #1048 (run 25186888919) red-failed
 # on a Docker Hub network timeout pulling minio/minio:latest. Pinned
 # tags layer-cache better on the runner and aren't GC'd from edge
 # caches as aggressively. Tag-bump cadence documented in
 # docs/internal/test-suites.md.
-minio_image="${IPAM_TEST_MINIO_IMAGE:-minio/minio:RELEASE.2025-09-07T16-13-09Z}"
-minio_mc_image="${IPAM_TEST_MINIO_MC_IMAGE:-minio/mc:RELEASE.2025-08-13T08-35-41Z}"
+minio_image="${IPAM_TEST_MINIO_IMAGE:-cgr.dev/chainguard/minio@sha256:3614fc2e165a6ac257b6481a0ce244522e3caeff331dae97ce80620cf1720486}"
+minio_mc_image="${IPAM_TEST_MINIO_MC_IMAGE:-cgr.dev/chainguard/minio-client@sha256:b868f144fb0ee1b17fd100e3d61012089d07b167dc98970a2f578994db67a5bc}"
 
 # OpenSSH-server sidecar (#833): always-on SFTP target for the backup
 # integration spec, reachable from PHP at sftp://sftp:22 over the docker
