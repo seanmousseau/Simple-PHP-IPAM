@@ -28,7 +28,7 @@ The RankMath plugin attaches a `SoftwareApplication` JSON-LD block to the homepa
 The field is a leaf inside a PHP-serialized array, so `wp option update` won't work — use `wp eval` to read, mutate, re-write atomically:
 
 ```bash
-ssh root@192.168.80.23 'wp --path=/usr/local/lsws/vhosts/simplephpipam.com/html --allow-root eval "
+bao-ssh root@192.168.80.23 'wp --path=/usr/local/lsws/vhosts/simplephpipam.com/html --allow-root eval "
 \$pid = 13;
 \$key = \"rank_math_schema_SoftwareApplication\";
 \$meta = get_post_meta(\$pid, \$key, true);
@@ -61,7 +61,7 @@ Wiring a new doc requires changes in **six places** plus a WordPress page. Missi
 6. **Feature card link in `website/front-page.php`** — add `<a href="<?php echo esc_url(home_url('/docs/<slug>/')); ?>">Guide name</a>` inside the relevant feature card description.
 7. **Create the WordPress page** via WP-CLI (Docs parent page is ID 22):
    ```bash
-   ssh root@192.168.80.23 "wp --path=/usr/local/lsws/vhosts/simplephpipam.com/html --allow-root \
+   bao-ssh root@192.168.80.23 "wp --path=/usr/local/lsws/vhosts/simplephpipam.com/html --allow-root \
      post create --post_type=page --post_status=publish \
      --post_title='<Title>' --post_name='<slug>' --post_parent=22 --post_content=''"
    ```
@@ -71,7 +71,7 @@ Wiring a new doc requires changes in **six places** plus a WordPress page. Missi
 **Step zero: verify the active theme.** The live site has both `simplephpipam` and `twentytwentyfive` installed; rsyncing to the inactive one produces zero observable change and looks like a deploy that "took silently". Confirm before deploying:
 
 ```bash
-ssh root@192.168.80.23 "wp --path=/usr/local/lsws/vhosts/simplephpipam.com/html --allow-root theme list --status=active --fields=name"
+bao-ssh root@192.168.80.23 "wp --path=/usr/local/lsws/vhosts/simplephpipam.com/html --allow-root theme list --status=active --fields=name"
 # expected: simplephpipam
 # if not, activate: wp ... theme activate simplephpipam
 ```
@@ -86,10 +86,15 @@ cd ..
 # vendor/ is committed in the website repo (per ADR) so a single rsync ships
 # everything the SSR path needs. Include vendor/** explicitly because some
 # rsync wrappers/.cvsignore patterns would otherwise skip it.
-rsync -az --delete \
-  --include='vendor/' --include='vendor/**' \
-  website/ root@192.168.80.23:/usr/local/lsws/vhosts/simplephpipam.com/html/wp-content/themes/simplephpipam/
-ssh root@192.168.80.23 "chown -R nobody:nogroup /usr/local/lsws/vhosts/simplephpipam.com/html/wp-content/themes/simplephpipam/"
+# The host only accepts OpenBao certs, which plain rsync cannot use, so stream
+# the committed tree to a staging directory and sync from there.
+git -C website archive HEAD | bao-ssh root@192.168.80.23 '
+  set -e
+  T=/usr/local/lsws/vhosts/simplephpipam.com/html/wp-content/themes/simplephpipam
+  O=$(stat -c %U:%G "$T"); W=$(mktemp -d)      # owner is site-simplephpipam
+  tar -xf - -C "$W"; test -f "$W/front-page.php"
+  rsync -a --delete --chown="$O" --chmod=D0750,F0640 "$W/" "$T/"
+  rm -rf "$W"'
 ```
 
 ## Cache purge
@@ -99,11 +104,11 @@ ssh root@192.168.80.23 "chown -R nobody:nogroup /usr/local/lsws/vhosts/simplephp
 Run the full sequence in order — skipping any step leaves stale state somewhere:
 
 ```bash
-ssh root@192.168.80.23 "
+bao-ssh root@192.168.80.23 "
   cd /usr/local/lsws/vhosts/simplephpipam.com/html
   # 1. Reset PHP OPcache so new PHP files load
   echo '<?php opcache_reset(); echo \"ok\";' > opcache_flush.php
-  chown nobody:nogroup opcache_flush.php
+  chown site-simplephpipam:site-simplephpipam opcache_flush.php && chmod 0640 opcache_flush.php
   curl -sk https://simplephpipam.com/opcache_flush.php; echo
   rm opcache_flush.php
   # 2. Wipe LiteSpeed page cache directory
@@ -136,7 +141,7 @@ Set up (one-time):
 ```bash
 # Generate a random secret and store it on both ends.
 secret=$(openssl rand -hex 32)
-ssh root@192.168.80.23 "wp --path=/usr/local/lsws/vhosts/simplephpipam.com/html --allow-root option update sipam_marketing_webhook_secret '$secret'"
+bao-ssh root@192.168.80.23 "wp --path=/usr/local/lsws/vhosts/simplephpipam.com/html --allow-root option update sipam_marketing_webhook_secret '$secret'"
 gh -R seanmousseau/Simple-PHP-IPAM secret set MARKETING_WEBHOOK_SECRET --body "$secret"
 ```
 

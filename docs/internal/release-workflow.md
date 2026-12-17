@@ -140,30 +140,10 @@ If CodeRabbit or a human reviewer asks for a change on the open PR:
      --notes "<markdown body>"
    ```
 5. Verify the release is live: `gh release view vX.Y.Z --json url,assets`.
-6. **Deploy to demo site** (`demo.simplephpipam.com`, OpenLiteSpeed on `root@192.168.80.23`):
-   Use the release tarball + `upgrade.sh` — **never raw `rsync` from the working tree**, which silently excludes `vendor/` (gitignored) and breaks the Composer autoloader.
-   ```bash
-   scp releases/ipam-X.Y.Z/ipam-X.Y.Z.tar.gz root@192.168.80.23:/tmp/
-   ssh root@192.168.80.23 "
-     rm -rf /tmp/ipam-X.Y.Z && mkdir /tmp/ipam-X.Y.Z
-     tar -xzf /tmp/ipam-X.Y.Z.tar.gz -C /tmp/ipam-X.Y.Z
-     cd /tmp/ipam-X.Y.Z/ipam-X.Y.Z
-     bash upgrade.sh --yes /usr/local/lsws/vhosts/demo.simplephpipam.com/html
-     chown -R nobody:nogroup /usr/local/lsws/vhosts/demo.simplephpipam.com/html
-   "
-   ```
+6. **Deploy to demo site** (`demo.simplephpipam.com`, OpenLiteSpeed on `root@192.168.80.23`), following `deploy-targets.md` Class 1.
+   Use the release tarball + `upgrade.sh` — **never raw `rsync` from the working tree**, which silently excludes `vendor/` (gitignored) and breaks the Composer autoloader. Each site on this host runs as its own `site-*` user: **never `chown` to `nobody:nogroup`**.
    Verify: browse `https://demo.simplephpipam.com/` and confirm the version shown in the footer.
-7. **Deploy to prod instance** (`ipam.seanmousseau.com`, OpenLiteSpeed on `root@192.168.80.23`):
-   ```bash
-   ssh root@192.168.80.23 "
-     cd /tmp/ipam-X.Y.Z/ipam-X.Y.Z
-     bash upgrade.sh --yes /usr/local/lsws/vhosts/ipam.seanmousseau.com/html
-     chown -R nobody:nogroup /usr/local/lsws/vhosts/ipam.seanmousseau.com/html
-   "
-   ```
-   **DB:** MySQL at `192.168.80.13:3306`, database `ipam`, user `ipam`. Credentials are in `config.php` on the server (not in `dev-secrets.env`). `data/ipam.sqlite` on disk is stale/unused — always verify migration state against MySQL `schema_migrations`, not the SQLite file.
-   Verify: browse `https://ipam.seanmousseau.com/` and confirm the version in the footer.
-8. **Deploy to 4 testing instances** (`root@192.168.80.28`):
+7. **Deploy to 4 testing instances** (`root@192.168.80.28`):
    The DB hostnames (`mariadb`, `postgres`) are Docker-internal and unreachable from the host, so `upgrade.sh` must run **inside the container** via `docker exec`. Copy the tarball into the container, extract it, and run `upgrade.sh` from there.
    ```bash
    bao-ssh root@192.168.80.28 'cat > /tmp/ipam-X.Y.Z.tar.gz' < releases/ipam-X.Y.Z/ipam-X.Y.Z.tar.gz
@@ -180,6 +160,9 @@ If CodeRabbit or a human reviewer asks for a change on the open PR:
      chown -R www-data:www-data /opt/container_data/dev.seanmousseau.com/html/testing/
    "
    ```
+8. **Deploy to prod instance** (`ipam.seanmousseau.com`, same host and procedure as demo), only after demo and the testing instances are verified.
+   **DB:** MySQL at `192.168.80.13:3306`, database `ipam`, user `ipam`. Credentials are in `config.php` on the server (not in `dev-secrets.env`). `data/ipam.sqlite` on disk is stale/unused — always verify migration state against MySQL `schema_migrations`, not the SQLite file.
+   Verify: browse `https://ipam.seanmousseau.com/` and confirm the version in the footer.
 9. **Update the marketing website** (`simplephpipam.com`) — required on every release. Follow the full procedure in `docs/internal/marketing-site.md`: version bump in `front-page.php` (four places), feature card updates, the 7-step add-a-doc procedure if the release ships new `docs/*.md` guides, deploy via rsync, and the OPcache + cachedata + rewrite-flush + LSCache+QUIC.cloud purge sequence.
 
 10. **Close milestone issues** — close every GitHub issue in the vX.Y.Z milestone:

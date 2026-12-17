@@ -30,33 +30,50 @@ These apply to every target:
 
 PHP runs on the host. DB is reachable from the host. `upgrade.sh` runs natively.
 
+**Each site runs as its own user** (suEXEC isolation): `site-ipamdemo` for demo, `site-ipam` for prod, `site-simplephpipam` for the marketing site. Never `chown` these trees to `nobody:nogroup`. Directories are `0750` and files `0640`.
+
+`upgrade.sh` keeps the owner but widens modes (directories `0755`, `*.php` including `config.php` `0644`) and runs `migrate.php` as root, so restore owner and modes afterwards. Save this as `deploy-lsws.sh`:
+
 ```bash
-TAG=X.Y.Z
-scp releases/ipam-${TAG}/ipam-${TAG}.tar.gz root@192.168.80.23:/tmp/
-ssh root@192.168.80.23 "
-  set -e
-  rm -rf /tmp/ipam-${TAG} && mkdir /tmp/ipam-${TAG}
-  tar -xzf /tmp/ipam-${TAG}.tar.gz -C /tmp/ipam-${TAG}
-  cd /tmp/ipam-${TAG}/ipam-${TAG}
-
-  # demo first (SQLite, lowest risk)
-  bash upgrade.sh --yes /usr/local/lsws/vhosts/demo.simplephpipam.com/html
-  chown -R nobody:nogroup /usr/local/lsws/vhosts/demo.simplephpipam.com/html
-
-  # then prod (MySQL — verify migrations cleared on demo first)
-  bash upgrade.sh --yes /usr/local/lsws/vhosts/ipam.seanmousseau.com/html
-  chown -R nobody:nogroup /usr/local/lsws/vhosts/ipam.seanmousseau.com/html
-"
+# args: <version> <site>; runs on 192.168.80.23 as root
+set -euo pipefail
+V=$1; T=/usr/local/lsws/vhosts/$2/html; W=/root/ipam-deploy-$V
+O=$(stat -c %U:%G "$T")
+case "$O" in site-*) ;; *) echo "unexpected owner $O"; exit 1 ;; esac
+harden() {
+  chown -R "$O" "$T"
+  find "$T" -type d -exec chmod 0750 {} +
+  find "$T" -path "$T/data" -prune -o -type f -name '*.sh' -exec chmod 0750 {} +
+  find "$T" -path "$T/data" -prune -o -type f ! -name '*.sh' -exec chmod 0640 {} +
+  chmod 0640 "$T/data/.htaccess"
+}
+trap harden EXIT      # also runs if the upgrade fails
+(cd "$W" && sha256sum -c SHA256SUMS)
+rm -rf "$W/x" && mkdir "$W/x" && tar -xzf "$W/ipam-$V.tar.gz" -C "$W/x"
+cd "$W/x/ipam-$V" && bash upgrade.sh --yes "$T"
 ```
 
-OpenLiteSpeed runs PHP as `nobody:nogroup` — the chown is non-optional or `data/` writes fail.
+Copy the bundle once, then deploy **demo first**. Deploy prod only after demo and the testing instances (Class 2) are verified:
+
+```bash
+TAG=X.Y.Z; H=root@192.168.80.23
+bao-ssh $H "mkdir -p /root/ipam-deploy-${TAG}"
+for f in ipam-${TAG}.tar.gz SHA256SUMS; do
+  bao-ssh $H "cat > /root/ipam-deploy-${TAG}/$f" < releases/ipam-${TAG}/$f
+done
+bao-ssh $H "bash -s -- ${TAG} demo.simplephpipam.com" < deploy-lsws.sh
+# ... verify demo, deploy and verify Class 2, then:
+bao-ssh $H "bash -s -- ${TAG} ipam.seanmousseau.com" < deploy-lsws.sh
+```
 
 ### Verify
 
 ```bash
-curl -sk https://demo.simplephpipam.com/login.php | grep -oE "app\.css\?v=${TAG}"
+curl -skL -c /tmp/demo.cookies https://demo.simplephpipam.com/login.php | grep -oE "app\.css\?v=${TAG}"
 curl -sk https://ipam.seanmousseau.com/login.php  | grep -oE "app\.css\?v=${TAG}"
 ```
+
+On demo, `login.php` redirects to `demo_gate.php`, which carries the same version string (hence `-L`).
 
 The `login.php` page is the cheapest post-deploy probe — unauthenticated, fast, and the `<link rel="stylesheet" href="assets/app.css?v=X.Y.Z.<mtime>">` cache-buster (emitted by `page_header()` in `lib.php`) carries the deployed version string. **`version.php` is not a probe** — it only defines the `IPAM_VERSION` constant and emits no body, so OpenLiteSpeed/Apache return 403 on a direct GET.
 
@@ -115,7 +132,7 @@ See **`marketing-site.md`** — that doc is the source of truth. Summary only:
 1. Update `website/front-page.php` (4 version slots: hero badge, hero download button, quickstart download button, quickstart `tar` command).
 2. Add or refresh feature cards if the release introduces user-visible features.
 3. Link any new `docs/<slug>.md` from the relevant feature card (the `feedback_marketing_docs_links.md` rule).
-4. Deploy via `git push` on `simple-php-ipam-website`, then rsync to `192.168.80.23`, then chown to `nobody:nogroup`.
+4. Deploy via `git push` on `simple-php-ipam-website`, then sync to `192.168.80.23` and restore the `site-simplephpipam` owner and modes.
 5. **Cache purge sequence is four steps, not one** — OPcache reset → wipe `cachedata/` → `wp rewrite flush` → `wp litespeed-purge all`. QUIC.cloud edge caches even 404s, so partial purges leave stale state.
 
 ---
@@ -129,8 +146,10 @@ Observability gap O2 from Pass A 2026-05-08: `cron.php` emits failures to STDERR
 ```bash
 #!/bin/bash
 # /root/scripts/ipam-cron.sh — invoked by /etc/crontab every 15 min
-runuser --user nobody -- /usr/local/lsws/lsphp85/bin/php \
-    /usr/local/lsws/vhosts/ipam.seanmousseau.com/html/cron.php \
+# run as the site owner (site-ipam), never root or nobody
+T=/usr/local/lsws/vhosts/ipam.seanmousseau.com/html
+runuser --user "$(stat -c %U "$T")" -- /usr/local/lsws/lsphp85/bin/php \
+    "$T/cron.php" \
     >> /var/log/ipam-cron.log 2>&1
 ```
 
@@ -152,7 +171,7 @@ v3.27.1's other observability fixes (O1 `cron.php $fail()` → audit + error_log
 **Verify after deploy:**
 
 ```bash
-ssh root@192.168.80.23 'tail -f /var/log/ipam-cron.log' &
+bao-ssh root@192.168.80.23 'tail -f /var/log/ipam-cron.log' &
 # wait for next */15 cron tick
 # expect to see JSON lines like {"task":"tmp_cleanup",...}
 ```
@@ -236,7 +255,7 @@ Each tick produces ~4 instance blocks; on a healthy install you should see no `c
 
 ### Implementation on prod host (`192.168.80.23`)
 
-👤 **Operator follow-up.** The host crontab + wrapper for `demo.simplephpipam.com` and `ipam.seanmousseau.com` should match the shape above. Confirm both have the redirect to `/var/log/ipam-cron.log` (or equivalent) — the v3.27.1 silent-failure incident specifically blamed this gap on prod.
+`/root/scripts/ipam-cron.sh` runs every 15 minutes from `/etc/crontab` and covers demo and prod in parallel, each as the owner of its docroot. The sweep logs to `/var/log/ipam-cron.log`, and each site to `/var/log/ipam-cron-<domain>.log`.
 
 ---
 
@@ -244,6 +263,7 @@ Each tick produces ~4 instance blocks; on a healthy install you should see no `c
 
 | Footgun | Symptom | Fix |
 |---|---|---|
+| `chown` to `nobody:nogroup` on `192.168.80.23` | PHP, running as the site user, cannot read `0640` files; the site goes down | Keep the `site-*` owner, see Class 1 |
 | Raw rsync from working tree | `Class "PHPMailer\PHPMailer\PHPMailer" not found` on first SMTP page hit | Always tarball + `upgrade.sh` |
 | Forgot the chown after rsync to `192.168.80.28` | `attempt to write a readonly database` from SQLite | `chown -R www-data:www-data` after every transfer |
 | `upgrade.sh` run on host (not container) for testing instances | `SQLSTATE[HY000] [2002] php_network_getaddresses: getaddrinfo for mariadb failed` | Run inside container — Docker-internal hostnames don't resolve from host |
@@ -261,9 +281,10 @@ Each tick produces ~4 instance blocks; on a healthy install you should see no `c
 ```bash
 # on whichever target needs reverting
 cd /usr/local/lsws/vhosts/<vhost>/        # or /var/www/html/testing/<inst>/ in the container
-ls -1d html.bak.* | tail -1               # find the most recent backup
-mv html html.failed && mv html.bak.<timestamp> html
-chown -R nobody:nogroup html              # or www-data:www-data on the testing instances
+ls -1d html.backup.* | tail -1            # find the most recent backup
+O=$(stat -c %U:%G html)                   # site-* on .23, www-data on the testing instances
+mv html html.failed && mv html.backup.<timestamp> html
+chown -R "$O" html
 ```
 
 For prod MySQL rollbacks (no on-disk SQLite to revert), use the `mysqldump` taken by Phase 4 deploy prep — the release-workflow doc covers this.
