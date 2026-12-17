@@ -772,3 +772,20 @@ function render_custom_field_inputs(array $defs, array $values, string $namePref
     $html .= '</div>';
     return $html;
 }
+
+/**
+ * 2FA status cell for the admin user list (#1083): "On" plus the names of
+ * every enrolled second factor, or a muted dash when none is enrolled.
+ */
+function render_mfa_status(bool $totp, bool $emailOtp, int $passkeyCount): string
+{
+    $methods = [];
+    if ($totp)             $methods[] = 'TOTP';
+    if ($emailOtp)         $methods[] = 'Email OTP';
+    if ($passkeyCount > 0) $methods[] = 'Passkey';
+
+    if ($methods === []) return '<span class="muted">—</span>';
+
+    return '<span class="badge badge--success">On</span> <span class="muted font-sm">'
+        . e(implode(', ', $methods)) . '</span>';
+}

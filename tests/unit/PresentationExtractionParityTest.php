@@ -36,6 +36,7 @@ final class PresentationExtractionParityTest extends TestCase
             'page_header',
             'page_footer',
             'render_custom_field_inputs',
+            'render_mfa_status',
         ];
     }
 
@@ -86,5 +87,30 @@ final class PresentationExtractionParityTest extends TestCase
         $big = \paginate(10, 0, 9999);
         $this->assertSame(1, $big['page']);
         $this->assertSame(500, $big['page_size']);
+    }
+
+    /** @return array<string, array{bool, bool, int, ?string}> */
+    public static function mfaStatusCases(): array
+    {
+        return [
+            'none'           => [false, false, 0, null],
+            'totp only'      => [true, false, 0, 'TOTP'],
+            'email otp only' => [false, true, 0, 'Email OTP'],
+            'passkey only'   => [false, false, 2, 'Passkey'],
+            'all methods'    => [true, true, 1, 'TOTP, Email OTP, Passkey'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('mfaStatusCases')]
+    public function testMfaStatusReflectsEveryEnrolledMethod(bool $totp, bool $emailOtp, int $passkeys, ?string $methods): void
+    {
+        $html = \render_mfa_status($totp, $emailOtp, $passkeys);
+        if ($methods === null) {
+            self::assertStringNotContainsString('On', $html);
+            self::assertStringContainsString('—', $html);
+            return;
+        }
+        self::assertStringContainsString('>On</span>', $html);
+        self::assertStringContainsString('>' . $methods . '</span>', $html);
     }
 }

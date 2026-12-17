@@ -295,6 +295,10 @@ test.describe('Email OTP admin controls', () => {
         await page.goto(appUrl('users.php'));
         // Reset Email OTP is in a collapsed <details> actions panel — expand the row first
         const userRow = page.locator('table tr').filter({ hasText: EMAIL_OTP_USER });
+        // #1083: the 2FA column (7th) reports Email OTP enrollment, not just TOTP.
+        const mfaCell = userRow.locator('td').nth(6);
+        await expect(mfaCell).toContainText('On');
+        await expect(mfaCell).toContainText('Email OTP');
         await userRow.locator('details').click();
         await expect(page.locator('button', { hasText: 'Reset Email OTP' }).first()).toBeVisible();
         await logout(page);
