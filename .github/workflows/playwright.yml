@@ -114,7 +114,12 @@ jobs:
           IPAM_ADMIN_PASS: demo
           IPAM_DRIVER: ${{ matrix.driver }}
           CI: 'true'
-        run: npx playwright test --project=vr-1440 --project=vr-1024 --project=vr-768 --project=vr-375 --project=vr-dashboard-1440 --project=vr-dashboard-1024 --project=vr-dashboard-768 --project=vr-dashboard-375
+        # Two runs on purpose. The dashboard projects reseed the database first,
+        # and the other projects' logins would otherwise fill its Recent
+        # Activity list, depending on the order Playwright picks.
+        run: |
+          npx playwright test --project=vr-1440 --project=vr-1024 --project=vr-768 --project=vr-375
+          npx playwright test --project=vr-dashboard-1440 --project=vr-dashboard-1024 --project=vr-dashboard-768 --project=vr-dashboard-375
 
       - name: Container logs on failure
         if: failure()
