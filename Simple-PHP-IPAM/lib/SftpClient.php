@@ -290,10 +290,20 @@ class SftpClient implements BackupClientInterface
             return $this->sftp;
         }
 
+        if (!class_exists(SFTP::class)) {
+            throw new RuntimeException('SftpClient: the phpseclib library is not loaded (check vendor/autoload.php)');
+        }
         try {
+            // Opens no connection and receives no credentials, so the
+            // underlying message is safe to report. Network errors surface
+            // from the first call that talks to the server, below.
             $sftp = new SFTP($this->host, $this->port);
         } catch (\Throwable $e) {
-            throw new RuntimeException("SftpClient: could not reach host '{$this->host}:{$this->port}'");
+            throw new RuntimeException(
+                "SftpClient: could not set up a connection to '{$this->host}:{$this->port}': " . $e->getMessage(),
+                0,
+                $e
+            );
         }
 
         // Fingerprint pinning: verify SHA-256 of the server's host key before auth.
