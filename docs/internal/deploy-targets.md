@@ -159,15 +159,13 @@ ssh root@192.168.80.23 'tail -f /var/log/ipam-cron.log' &
 
 If `/var/log/ipam-cron.log` is missing or empty after 30 min, the wrapper script needs the redirect added.
 
-### Implementation on testing host (`192.168.80.15`) — 2026-05-09
-
-> **Outdated host.** The testing instances moved to `192.168.80.28` on 2026-12-16. When checked that day, this script and its crontab entry were not present there.
+### Implementation on testing host (`192.168.80.28`)
 
 The four testing instances share a single wrapper invoked every 15 min:
 
-- **Path:** `root@192.168.80.15:/opt/container_data/dev.seanmousseau.com/scripts/ipam-cron.sh`
-- **Schedule:** every 15 minutes (host crontab).
-- **Log:** `root@192.168.80.15:/var/log/ipam-cron.log` (host-side, not inside the container).
+- **Path:** `root@192.168.80.28:/opt/container_data/dev.seanmousseau.com/scripts/ipam-cron.sh`
+- **Schedule:** every 15 minutes (`/etc/crontab` on the host).
+- **Log:** `root@192.168.80.28:/var/log/ipam-cron.log` (host-side, not inside the container).
 - **Behaviour:** runs `cron.php` for each of the 4 testing instances in sequence — sqlite, mysql, mariadb, postgres — by `docker exec`ing the apache-php container as `www-data`. Each invocation prints a header line so the log is grep-able by instance.
 
 Current contents (post-2026-05-09 cleanup):
@@ -231,7 +229,7 @@ Design properties worth noting:
 **Tail it during a deploy verification:**
 
 ```bash
-ssh root@192.168.80.15 'tail -f /var/log/ipam-cron.log'
+bao-ssh root@192.168.80.28 'tail -f /var/log/ipam-cron.log'
 ```
 
 Each tick produces ~4 instance blocks; on a healthy install you should see no `cron.task_failed` rows in any instance's audit log either.
