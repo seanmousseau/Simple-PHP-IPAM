@@ -163,11 +163,11 @@ If CodeRabbit or a human reviewer asks for a change on the open PR:
    ```
    **DB:** MySQL at `192.168.80.13:3306`, database `ipam`, user `ipam`. Credentials are in `config.php` on the server (not in `dev-secrets.env`). `data/ipam.sqlite` on disk is stale/unused — always verify migration state against MySQL `schema_migrations`, not the SQLite file.
    Verify: browse `https://ipam.seanmousseau.com/` and confirm the version in the footer.
-8. **Deploy to 4 testing instances** (`root@192.168.80.15`):
+8. **Deploy to 4 testing instances** (`root@192.168.80.28`):
    The DB hostnames (`mariadb`, `postgres`) are Docker-internal and unreachable from the host, so `upgrade.sh` must run **inside the container** via `docker exec`. Copy the tarball into the container, extract it, and run `upgrade.sh` from there.
    ```bash
-   scp releases/ipam-X.Y.Z/ipam-X.Y.Z.tar.gz root@192.168.80.15:/tmp/
-   ssh root@192.168.80.15 "
+   bao-ssh root@192.168.80.28 'cat > /tmp/ipam-X.Y.Z.tar.gz' < releases/ipam-X.Y.Z/ipam-X.Y.Z.tar.gz
+   bao-ssh root@192.168.80.28 "
      docker cp /tmp/ipam-X.Y.Z.tar.gz dev_seanmousseau_com-apache-php-1:/tmp/
      docker exec dev_seanmousseau_com-apache-php-1 bash -c '
        rm -rf /tmp/ipam-X.Y.Z && mkdir /tmp/ipam-X.Y.Z

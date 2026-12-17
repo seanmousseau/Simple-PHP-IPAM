@@ -58,12 +58,12 @@
 
 1. **Find the holder.** Usually `cron.php` running long-running scans.
    ```bash
-   ssh root@192.168.80.15 \
+   bao-ssh root@192.168.80.28 \
      'docker exec dev_seanmousseau_com-apache-php-1 bash -c "ps -ef | grep -E \"cron.php|ping\""'
    ```
 2. **Kill it.**
    ```bash
-   ssh root@192.168.80.15 \
+   bao-ssh root@192.168.80.28 \
      'docker exec dev_seanmousseau_com-apache-php-1 bash -c "pkill -f cron.php; pkill -f ping"'
    ```
 3. **Confirm WAL flushed.** SQLite checkpoints automatically; nothing else needed.
@@ -75,7 +75,7 @@ Detail in `test-suites.md` → "Pre-flight cleanup".
 **Symptom:** `attempt to write a readonly database` after a rsync deploy.
 
 ```bash
-ssh root@192.168.80.15 \
+bao-ssh root@192.168.80.28 \
   "chown -R www-data:www-data /opt/container_data/dev.seanmousseau.com/html/claude/ipam/"
 ```
 
@@ -98,7 +98,7 @@ Implementation reference in `auth-model.md` → OIDC.
 **Symptom:** legitimate user (or test runner) sees "Too many failed login attempts."
 
 ```bash
-ssh root@192.168.80.15 \
+bao-ssh root@192.168.80.28 \
   'docker exec dev_seanmousseau_com-apache-php-1 sqlite3 \
    /var/www/html/claude/ipam/data/ipam.sqlite \
    "DELETE FROM login_attempts WHERE ip = '\''<IP>'\''"'

@@ -9,6 +9,7 @@
 - [What the backup looks like](#what-the-backup-looks-like)
 - [CLI utilities](#cli-utilities)
 - [Version-specific upgrade notes](#version-specific-upgrade-notes)
+  - [v3.36.2](#v3362) — dependency security updates (phpseclib, PHPMailer), accurate 2FA column on the Users page (no breaking changes)
   - [v3.35.0](#v3350) — refactor wave 4 (lib polish + admin refactor), TOTP backup-code O(1) lookup, `@`-suppression CI linter, `init.php` decomposition, scan consolidation (no breaking changes)
   - [v3.33.0](#v3330) — refactor wave 2 (`api.php` / `import_csv` / `migrations`), ADR-003 `global $config` sweep complete; API list-response flat shape soft-deprecated (no breaking changes)
   - [v3.32.0](#v3320) — code-quality, hardening, and dependency-maintenance release; PHPMailer 7.x, server-side site-hierarchy enforcement (no breaking changes)
@@ -120,6 +121,12 @@ The backup is left in place after a successful upgrade. You can remove it manual
 ---
 
 ## Version-specific upgrade notes
+
+### v3.36.2
+
+- **No breaking changes. No schema migrations. No new config keys.** Upgrade with `upgrade.sh` as normal.
+- **Security updates to bundled libraries.** phpseclib is now 3.0.59 (used for SFTP backup destinations) and PHPMailer 7.5.0 (used for SMTP mail). Both ship in the release tarball, so upgrading is all that is needed.
+- **Users page wording.** "Reset 2FA" is now "Reset TOTP"; the action itself is unchanged. The 2FA column now also lists Email OTP and passkeys.
 
 ### v3.36.0
 

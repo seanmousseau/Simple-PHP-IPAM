@@ -7,7 +7,7 @@ There are **seven** deploy targets, in three classes:
 | Class | Targets | DB engine | Path style |
 |---|---|---|---|
 | Production-grade (host PHP) | `demo.simplephpipam.com`, `ipam.seanmousseau.com` | SQLite (demo), MySQL (prod) | OpenLiteSpeed vhost on `192.168.80.23` |
-| Multi-engine testing | `ipam`, `ipam-maria`, `ipam-mysql`, `ipam-postgres` | SQLite, MariaDB, MySQL, PostgreSQL | Apache vhost in `dev_seanmousseau_com-apache-php-1` container on `192.168.80.15` |
+| Multi-engine testing | `ipam`, `ipam-maria`, `ipam-mysql`, `ipam-postgres` | SQLite, MariaDB, MySQL, PostgreSQL | Apache vhost in `dev_seanmousseau_com-apache-php-1` container on `192.168.80.28` |
 | Marketing site | `simplephpipam.com` | n/a (WordPress) | OpenLiteSpeed vhost on `192.168.80.23` — see `marketing-site.md` |
 
 ---
@@ -62,7 +62,7 @@ The `login.php` page is the cheapest post-deploy probe — unauthenticated, fast
 
 ---
 
-## Class 2 — Multi-engine testing instances (`192.168.80.15`)
+## Class 2 — Multi-engine testing instances (`192.168.80.28`)
 
 The four instances live under `/opt/container_data/dev.seanmousseau.com/html/testing/{ipam,ipam-maria,ipam-mysql,ipam-postgres}/` on the host, mapped to `/var/www/html/testing/...` inside container `dev_seanmousseau_com-apache-php-1`.
 
@@ -70,8 +70,8 @@ The four instances live under `/opt/container_data/dev.seanmousseau.com/html/tes
 
 ```bash
 TAG=X.Y.Z
-scp releases/ipam-${TAG}/ipam-${TAG}.tar.gz root@192.168.80.15:/tmp/
-ssh root@192.168.80.15 "
+bao-ssh root@192.168.80.28 "cat > /tmp/ipam-${TAG}.tar.gz" < releases/ipam-${TAG}/ipam-${TAG}.tar.gz
+bao-ssh root@192.168.80.28 "
   set -e
   docker cp /tmp/ipam-${TAG}.tar.gz dev_seanmousseau_com-apache-php-1:/tmp/
   docker exec dev_seanmousseau_com-apache-php-1 bash -c '
@@ -161,6 +161,8 @@ If `/var/log/ipam-cron.log` is missing or empty after 30 min, the wrapper script
 
 ### Implementation on testing host (`192.168.80.15`) — 2026-05-09
 
+> **Outdated host.** The testing instances moved to `192.168.80.28` on 2026-12-16. When checked that day, this script and its crontab entry were not present there.
+
 The four testing instances share a single wrapper invoked every 15 min:
 
 - **Path:** `root@192.168.80.15:/opt/container_data/dev.seanmousseau.com/scripts/ipam-cron.sh`
@@ -245,7 +247,7 @@ Each tick produces ~4 instance blocks; on a healthy install you should see no `c
 | Footgun | Symptom | Fix |
 |---|---|---|
 | Raw rsync from working tree | `Class "PHPMailer\PHPMailer\PHPMailer" not found` on first SMTP page hit | Always tarball + `upgrade.sh` |
-| Forgot the chown after rsync to `192.168.80.15` | `attempt to write a readonly database` from SQLite | `chown -R www-data:www-data` after every transfer |
+| Forgot the chown after rsync to `192.168.80.28` | `attempt to write a readonly database` from SQLite | `chown -R www-data:www-data` after every transfer |
 | `upgrade.sh` run on host (not container) for testing instances | `SQLSTATE[HY000] [2002] php_network_getaddresses: getaddrinfo for mariadb failed` | Run inside container — Docker-internal hostnames don't resolve from host |
 | Demo + prod deployed in parallel without checking demo first | Prod inherits a broken migration | Always demo → testing → prod, in that order |
 | Marketing site updated without `wp rewrite flush` | `/docs/<new-slug>/` returns 404 even after `litespeed-purge all` | Run the full 4-step purge from `marketing-site.md` |

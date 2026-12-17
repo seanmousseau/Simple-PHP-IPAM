@@ -58,8 +58,8 @@ The API and Playwright suites run against the live `/claude/ipam/` deploy, not y
 ```bash
 rsync -az --delete \
   --exclude='data/' --exclude='config.php' --exclude='.htaccess' \
-  Simple-PHP-IPAM/ root@192.168.80.15:/opt/container_data/dev.seanmousseau.com/html/claude/ipam/
-ssh root@192.168.80.15 \
+  Simple-PHP-IPAM/ root@192.168.80.28:/opt/container_data/dev.seanmousseau.com/html/claude/ipam/
+bao-ssh root@192.168.80.28 \
   "chown -R www-data:www-data /opt/container_data/dev.seanmousseau.com/html/claude/ipam/ && \
    docker exec dev_seanmousseau_com-apache-php-1 php /var/www/html/claude/ipam/migrate.php"
 ```
@@ -71,9 +71,9 @@ Always `chown -R www-data` after rsync — Apache cannot write the SQLite WAL ot
 The suites are sensitive to leftover state from prior runs. Run this before every test invocation:
 
 ```bash
-ssh root@192.168.80.15 \
+bao-ssh root@192.168.80.28 \
   'docker exec dev_seanmousseau_com-apache-php-1 bash -c "pkill -f cron.php; pkill -f ping; true"'
-ssh root@192.168.80.15 \
+bao-ssh root@192.168.80.28 \
   "docker exec dev_seanmousseau_com-apache-php-1 sqlite3 /var/www/html/claude/ipam/data/ipam.sqlite \
    'DELETE FROM login_attempts;'"
 ```
@@ -117,9 +117,9 @@ $db->prepare("UPDATE users SET password_hash=:h, is_active=1 WHERE username='adm
 $db->exec("DELETE FROM login_attempts");
 echo password_verify($p, $h) ? "ok\n" : "FAIL\n";
 PHP
-scp /tmp/setpw.php root@192.168.80.15:/tmp/setpw.php
+bao-ssh root@192.168.80.28 'cat > /tmp/setpw.php' < /tmp/setpw.php
 bash -c 'set -a; source ~/.claude/dev-secrets.env; set +a; \
-  ssh root@192.168.80.15 "docker cp /tmp/setpw.php dev_seanmousseau_com-apache-php-1:/tmp/setpw.php && \
+  bao-ssh root@192.168.80.28 "docker cp /tmp/setpw.php dev_seanmousseau_com-apache-php-1:/tmp/setpw.php && \
     docker exec -e NEW_PASS='\''$IPAM_ADMIN_PASS'\'' dev_seanmousseau_com-apache-php-1 php /tmp/setpw.php"'
 ```
 
@@ -140,7 +140,7 @@ No SSH, no shared state, no `BASIC_AUTH`. The same flow runs in CI's `api-tests`
 ```bash
 bash -c 'set -a; source ~/.claude/dev-secrets.env; set +a; \
   BASIC_AUTH="$IPAM_BASIC_USER:$IPAM_BASIC_PASS" \
-  SSH_HOST=root@192.168.80.15 \
+  SSH_HOST=root@192.168.80.28 \
   SSH_DB_PATH=/opt/container_data/dev.seanmousseau.com/html/claude/ipam/data/ipam.sqlite \
   bash testing/scripts/test_api.sh https://dev-direct.seanmousseau.com:8343/claude/ipam'
 ```
