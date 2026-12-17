@@ -3504,9 +3504,7 @@ function ipam_backup_notify_dispatch(PDO $db, string $event, array $context): vo
                 $destName, to_str($context['old_mode'] ?? ''), to_str($context['new_mode'] ?? '')
             ),
         ],
-        default => ['', ''],
     };
-    if ($subject === '') return;
 
     // v3.25.0 #1078: read the backup-tab delivery method override.
     // 'smtp' forces SMTP regardless of the global mail.transport / smtp.enabled
@@ -7343,8 +7341,6 @@ function ipam_passkey_webauthn(?string $rpName = null): \lbuchs\WebAuthn\WebAuth
             $autoload = dirname(__DIR__) . '/vendor/autoload.php';
         }
         if (file_exists($autoload)) require_once $autoload;
-        // PHPStan can't see that require_once may have loaded the class.
-        // @phpstan-ignore-next-line booleanNot.alwaysTrue
         if (!class_exists('lbuchs\\WebAuthn\\WebAuthn')) {
             throw new \RuntimeException(
                 'Passkeys are unavailable because the WebAuthn library is not installed. Run "composer install" or deploy the release tarball which bundles vendor/.'

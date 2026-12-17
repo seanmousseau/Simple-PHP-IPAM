@@ -12,6 +12,9 @@
  *   2. run_backup_now.php   → ok=true with non-empty filename and size > 0
  *   3. backup_history.php   → success row in backup_runs (v3.21.0 §A1) with a populated checksum
  *
+ * Plus, for SFTP: a due schedule fired by the real cron.php. Cron does not load
+ * init.php, so it can fail where the web paths above succeed.
+ *
  * Out of scope (deferred):
  *   - Restore-into-empty-DB round-trip — restore engine is exercised end-to-end
  *     by the existing restore wizard spec; the gate this file enforces is that
@@ -27,6 +30,7 @@
  * hard-fails (rather than skipping) — these are required gates for any
  * change touching the backup engine.
  */
+import { execFileSync } from 'child_process';
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { login, appUrl, newAuthContext, ADMIN_USER, ADMIN_PASS } from '../fixtures/ipam';
 
@@ -140,4 +144,26 @@ test.describe('Backup integration (MinIO + local + SFTP)', () => {
       expect(checksumText, 'checksum column must not be a placeholder').not.toBe('—');
     });
   }
+
+  test(`${DEST_SFTP}: a due schedule is backed up by cron.php`, async () => {
+    test.setTimeout(180_000);
+    const container = process.env.DOCKER_CONTAINER ?? 'ipam-pw-test';
+    const php = (...args: string[]): string =>
+      execFileSync('docker', ['exec', '-u', 'www-data', container, 'php', ...args], { encoding: 'utf8', timeout: 150_000 });
+    const schedule = (action: string): string =>
+      php('/var/www/html/testing/scripts/due_backup_schedule.php', action, DEST_SFTP);
+
+    schedule('create');
+    try {
+      php('/var/www/html/cron.php');
+      const run = JSON.parse(schedule('last-run'));
+      // 'retention_pruned' also means the upload succeeded: retention keeps one
+      // backup per day, and can keep the run-now backup from the test above
+      // instead when both started within the same second.
+      expect(['success', 'retention_pruned'], `scheduled SFTP backup failed: ${run.error_message}`).toContain(run.status);
+      expect(Number(run.size_bytes)).toBeGreaterThan(0);
+    } finally {
+      schedule('delete');
+    }
+  });
 });

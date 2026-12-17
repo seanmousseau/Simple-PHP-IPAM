@@ -40,6 +40,18 @@ $config = require $scriptDir . '/config.php';
 // deterministic. Real timezone is applied from the DB settings below.
 date_default_timezone_set('UTC');
 
+// Composer autoloader, same lookup as init.php (which cron does not load).
+// Needed by the SFTP backup client: without it every scheduled SFTP backup
+// and connection re-test fails with "Class phpseclib3\Net\SFTP not found".
+$_ipam_autoload = $scriptDir . '/vendor/autoload.php';
+if (!is_file($_ipam_autoload)) {
+    $_ipam_autoload = dirname($scriptDir) . '/vendor/autoload.php';
+}
+if (is_file($_ipam_autoload)) {
+    require_once $_ipam_autoload;
+}
+unset($_ipam_autoload);
+
 require $scriptDir . '/lib.php';
 
 // ---------------------------------------------------------------------------

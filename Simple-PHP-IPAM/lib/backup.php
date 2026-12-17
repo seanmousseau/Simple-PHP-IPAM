@@ -2715,8 +2715,9 @@ function ipam_backup_state_get(PDO $db, string $scope, string $k): array
 
 /**
  * Fetch every backup_state entry for a scope as a map of k => decoded payload.
+ * Keys are usually numeric ids, which PHP stores as int array keys.
  *
- * @return array<string, array<string, mixed>>
+ * @return array<int|string, array<string, mixed>>
  */
 function ipam_backup_state_get_all(PDO $db, string $scope): array
 {

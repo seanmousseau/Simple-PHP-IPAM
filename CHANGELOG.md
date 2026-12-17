@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 as of v1.15.0. Versions prior to 1.15.0 used two-part numbering.
 
+## [3.36.3] - 2026-12-17
+
+Patch release: scheduled SFTP backups. No schema migrations, no new config keys.
+
+### Fixed
+
+- **Scheduled SFTP backups now work.** `cron.php` did not load the bundled `phpseclib` library, so every scheduled backup to an SFTP destination failed, and so did cron's connection re-test, while manual backups succeeded. The recorded error, "could not reach host", was misleading; SFTP setup errors now state the actual cause.
+
+### Internal
+
+- **An end-to-end test now runs a due SFTP schedule through the real `cron.php`.**
+- **Dev tooling updated:** PHPStan 2.2.9 (its new type and dead-code findings are fixed, with no behaviour change), Playwright 1.62.1, axe-core/playwright 4.13.0, and the GitHub Actions used in CI.
+
+[3.36.3]: https://github.com/seanmousseau/Simple-PHP-IPAM/compare/v3.36.2...v3.36.3
+
 ## [3.36.2] - 2026-12-17
 
 Patch release: dependency security updates and three small fixes. No schema migrations, no new config keys.

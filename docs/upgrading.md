@@ -9,6 +9,7 @@
 - [What the backup looks like](#what-the-backup-looks-like)
 - [CLI utilities](#cli-utilities)
 - [Version-specific upgrade notes](#version-specific-upgrade-notes)
+  - [v3.36.3](#v3363) — scheduled SFTP backups fixed (no breaking changes)
   - [v3.36.2](#v3362) — dependency security updates (phpseclib, PHPMailer), accurate 2FA column on the Users page (no breaking changes)
   - [v3.35.0](#v3350) — refactor wave 4 (lib polish + admin refactor), TOTP backup-code O(1) lookup, `@`-suppression CI linter, `init.php` decomposition, scan consolidation (no breaking changes)
   - [v3.33.0](#v3330) — refactor wave 2 (`api.php` / `import_csv` / `migrations`), ADR-003 `global $config` sweep complete; API list-response flat shape soft-deprecated (no breaking changes)
@@ -121,6 +122,11 @@ The backup is left in place after a successful upgrade. You can remove it manual
 ---
 
 ## Version-specific upgrade notes
+
+### v3.36.3
+
+- **No breaking changes. No schema migrations. No new config keys.** Upgrade with `upgrade.sh` as normal.
+- **Scheduled SFTP backups now work.** In earlier versions, `cron.php` could not load the SFTP library, so scheduled backups and connection checks for SFTP destinations failed with "could not reach host" even when the server was reachable. Nothing needs reconfiguring. Failed runs are not retried, so either wait for the next scheduled time or use **Run now**. The destination's status on the Health page corrects itself at the next cron run after upgrading.
 
 ### v3.36.2
 
