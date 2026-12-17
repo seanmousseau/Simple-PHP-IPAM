@@ -11,6 +11,6 @@
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "^1.62.1",
     "@types/node": "^25.9.1",
-    "otpauth": "^9.5.1"
+    "otpauth": "^9.6.0"
   }
 }
