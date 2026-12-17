@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 as of v1.15.0. Versions prior to 1.15.0 used two-part numbering.
 
+## [Unreleased]
+
+### Security
+
+- **Composer dependencies refreshed to clear 15 published advisories.** `phpseclib/phpseclib` 3.0.52 → 3.0.59 (SFTP backup transport; includes CVE-2026-55599 and CVE-2026-84308), `phpmailer/phpmailer` 7.1.1 → 7.5.0 (SMTP mail), and the dev-only `squizlabs/php_codesniffer` 4.0.1 → 4.0.4 (CVE-2026-67434). The two runtime libraries ship in the release tarball, so existing installs pick up the fixes by upgrading.
+
+### Changed
+
+- **Dependabot now proposes routine updates for the four runtime Composer packages.** Previously `.github/dependabot.yml` allowed only the dev tools.
+
 ## [3.36.1] - 2026-05-31
 
 Hotfix: app_secret resilience + release-tarball confidentiality. Triggered by a v3.36.0 demo regression where the release bundle shipped its own `config.php` and clobbered the existing one on deploy, rotating `app_secret` and rendering every page as `Configuration error: Failed to decrypt settings secret 'login_protection.secret_key'`. Three independent defects fixed: the release builder shipping a working `config.php` at all, `ipam_setting()` failing loud at the boot path on any undecryptable managed envelope, and no in-product recovery for a lost `app_secret`.
