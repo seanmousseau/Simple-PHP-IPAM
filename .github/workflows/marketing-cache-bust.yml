@@ -56,7 +56,9 @@ jobs:
           # NB: docs source slugs (filename without .md) differ from marketing
           # URL slugs in one case — install.md -> /docs/installation/. Map here.
           mapped=$(echo "$SLUGS" | jq -c 'map(if . == "install" then "installation" else . end)')
+          # The site firewall blocks any user agent containing "curl".
           curl -sS --fail-with-body -X POST https://simplephpipam.com/wp-json/sipam/v1/cache-bust \
+            -A "SimplePHPIPAM-CacheBust/1.0" \
             -H "X-Webhook-Secret: $SECRET" \
             -H "Content-Type: application/json" \
             -d "{\"slugs\": $mapped}"
